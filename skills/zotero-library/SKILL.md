@@ -48,10 +48,11 @@ python $Z search "attention" --limit 10 --detail keys_only
 | 已保存引用键 | `search smith2026 --mode citekey`（同步字段或 Extra） |
 | 笔记 / 标注文本 | `search "query" --mode notes` / `--mode annotations` |
 | 元数据组合条件 | `advanced-search --conditions @conditions.json --join all` |
-| 集合 / 最近条目 | `collection-items COLLECTION` / `recent` |
+| 集合内条目 / 最近添加的各类条目 | `collection-items COLLECTION` / `recent`（均含子条目） |
+| 最近加入的主条目 | `top --sort dateAdded --direction desc`（排除独立 `attachment`、`note`、`annotation`，过滤后不足所需数量时继续翻页） |
 | 跨库搜索 | `search "query" --all-libraries`，保留返回的文献库身份 |
 
-列表默认一页。返回 `next_start` 时继续 `--start N`，需要全量时显式用 `--all`。`keys_only` 适合初筛，`--detail full` 读取原始记录。
+列表默认一页。返回 `next_start` 时继续 `--start N`，需要全量时显式用 `--all`。`keys_only` 适合初筛；默认 `summary` 不含 `dateAdded` 与 `links`，需要入库时间（`data.dateAdded` 为 UTC，展示或按日筛选时换算为用户时区）或条目网页链接（`links.alternate.href`）时加 `--detail full`。
 
 所有命令输出单个 JSON 对象：
 
@@ -72,7 +73,7 @@ python $Z search "attention" --limit 10 --detail keys_only
 - **去重**：`find-duplicates` 比较官方元数据；`merge-duplicates KEEP OTHER...` 通过普通 API 写入合并字段、标签、集合和子项，并把重复父项移入回收站。它是客户端组合操作，跨多条请求不具备事务性；检查部分失败及保留的字段冲突。
 - **同步**：`changes --since VERSION`（兼容名 `sync`）返回变更版本和删除记录；它不触发桌面同步，也不自动下载所有变更对象。保存下一 checkpoint 前需获取对象、应用删除，并检查各端点版本一致。
 
-完整参数、写入示例和常见失败见 [commands.md](references/commands.md)。需要修改 HTTP 行为、了解实际 API 路由或确认能力与限制时，读 [web-api.md](references/web-api.md)。
+完整参数、写入示例和常见失败见 [commands.md](references/commands.md)。需要修改 HTTP 行为、了解实际 API 路由或确认能力与限制时，读 [web-api.md](references/web-api.md)。在个人库（`user`）中收录论文、按日期整理补标、复查词表与历史补标、按问题或稿件选材，或调阅与保存阅读判断时，读 [personal-library-practices.md](references/personal-library-practices.md)（群组库或用户另行指定分类与标签规则时，按用户要求及目标库现有结构处理）。
 
 ## 能力边界
 
