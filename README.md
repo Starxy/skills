@@ -81,7 +81,6 @@ $ppt-craft 以我最新手改的 PPT 为基础，调整第三章的图文排版�
 │       ├── scripts/             # 可选：工具脚本
 │       ├── references/          # 可选：参考文档
 │       └── assets/              # 可选：模板、图标等资源
-├── .agents/skills/              # 仓库维护技能
 ├── scripts/check-skills.mjs     # 技能结构检查脚本
 └── package.json                # 开发命令
 ```
