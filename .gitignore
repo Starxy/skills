@@ -3,7 +3,8 @@ Thumbs.db
 
 node_modules/
 .npm/
-.codex/
+**/.codex/*
+!/.codex/config.toml
 
 *.log
 *.tmp
