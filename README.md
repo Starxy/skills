@@ -59,7 +59,13 @@ $ppt-craft 根据所附材料制作一场 30 分钟的学术讲座，面向有�
 
 ### PPT 与逐字稿制作
 
-`ppt-craft` 支持新建内容、重构章节、按默认或指定风格重构既有 PPT、页面排版，以及按需编写逐字稿或备注（除非明确说明，默认只交付 PPT 页面，不生成逐字稿和演讲者备注）。技能主体聚焦 PPT 制作逻辑、各章节内容深度、理解推进链条、屏幕完整书面长句、专业 LaTeX 数学公式、禁止防御性写作表述，以及原图优先、按需调用图片生成制作学术插画、区分核心数据图表与背景配图的全局混排原则（逐字稿仅解说结果图、总结表、流程图与方法图，不解释背景配图与插画）。样式与内容逻辑解耦：用户提供模板或要求保留原样式时沿用其样式；未指定样式或明确要求按默认学术蓝风格修改既有 PPT 时，采用[学术蓝默认模板](skills/ppt-craft/references/academic-blue-style.md)对页面进行构建或彻底重构。附带的 [16 页组会示例 PPTX](skills/ppt-craft/assets/academic-blue-template.pptx) 和 [版式预览](skills/ppt-craft/assets/academic-blue-preview.png) 以 *Attention Is All You Need*（`arXiv:1706.03762`）为例示范学术蓝的视觉风格与常见版式，制作实际 PPT 时仅参考风格与版式，不拘泥于示例的章节与固定内容。技能本身不含 hooks、运行脚本或固定 MCP 依赖，实际 PPT 编辑与渲染使用当前环境已有工具。
+新建或整体重构 PPT 时，`ppt-craft` 默认在检查定稿后附上独立逐字稿。明确说明不需要即可省略。演讲者备注仅按要求写入或整理。局部修改时只处理指定的页面、讲稿或备注。
+
+已有大纲时，技能会核对材料后沿用。未提供大纲时，先生成简要大纲 Markdown 文档，说明目录划分、总页数和汇报逻辑，默认等你确认后再制作。明确要求跳过确认时，仍会生成并交付大纲，直接继续逐页设计和制作。
+
+PPT 页面上的展示文字不用中文句号，逐字稿和演讲者备注正常使用标点。展示研究成果时优先使用原图原表，数学公式用 LaTeX 排版。讲稿解读支撑论点的图表，省略装饰性配图的解说。
+
+修改既有 PPT 时默认保留原样式。新建时优先使用你提供的模板，未提供模板且未指定风格时采用[学术蓝默认模板](skills/ppt-craft/references/academic-blue-style.md)。也可以指定用该模板重构既有 PPT。[16 页组会示例](skills/ppt-craft/assets/academic-blue-template.pptx)和[版式预览](skills/ppt-craft/assets/academic-blue-preview.png)以 *Attention Is All You Need* 为例展示配色与布局，实际章节和页数按汇报内容确定。
 
 ```bash
 npx skills add Starxy/skills --skill ppt-craft --agent codex
