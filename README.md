@@ -7,7 +7,7 @@
 | 技能 | 用途 |
 | --- | --- |
 | [asr-polish](skills/asr-polish/SKILL.md) | 将中文、英文及混合语言的长篇 ASR 转写整理为完整阅读稿；明确声明全英文并要求译稿时，另附中文翻译。 |
-| [paper-pass](skills/paper-pass/SKILL.md) | 分三阶段初读单篇论文，提取逐节核心观点，重构研究思路，说明贡献与局限。 |
+| [paper-pass](skills/paper-pass/SKILL.md) | 按原文章节层级拆解单篇论文的核心观点、具体细节、关键机制与结论边界；支持速读、精读、分批阅读与局部追问。 |
 | [paper-translate](skills/paper-translate/SKILL.md) | 翻译 TeX 工程、PDF 或粘贴的论文片段。全文翻译默认交付中文 PDF 和可重新构建的 TeX 工程，按需提供双语对照。 |
 | [ppt-craft](skills/ppt-craft/SKILL.md) | 设计讲座、课程与汇报 PPT，组织内容、排版图表、编写逐字稿，保护手改内容并检查实际交付文件。 |
 | [talk-summary](skills/talk-summary/SKILL.md) | 总结访谈、讲座、技术分享与播客，保留论点、条件、分歧和实用细节，并核对引用的原话。 |
@@ -41,7 +41,7 @@ npx skills add Starxy/skills --list
 仓库中的技能均配置为仅由用户显式调用。在 Codex 请求中写明 `$技能名` 即可调用。
 
 ```text
-$paper-pass 阅读这篇论文，说明逐节核心观点、研究思路和贡献边界：<论文链接>
+$paper-pass 按章节拆解并精读这篇论文，讲清核心观点、关键机制与结论边界：<论文链接>
 
 $asr-polish 将下面的转写整理为完整阅读稿，保留说话人和已有时间戳：<转写文本>
 

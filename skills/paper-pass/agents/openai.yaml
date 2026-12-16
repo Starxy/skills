@@ -1,7 +1,7 @@
 interface:
-  display_name: "论文理解"
-  short_description: "按学习依赖讲懂单篇论文：问题、机制演练、设计理由、证据与边界"
-  default_prompt: "请使用 $paper-pass 帮我看懂这篇论文：确认版本与材料范围，补必要背景，走通核心机制或论证，再解释证据、贡献与边界。"
+  display_name: "论文阅读"
+  short_description: "按原文章节层级拆解核心观点与细节，支持速读、精读、机制演练与追问"
+  default_prompt: "请使用 $paper-pass 拆解并精读这篇论文：确认版本与材料范围，给出核心总结，再按原文章节层级梳理核心观点、具体细节、关键机制与结论边界。"
 
 policy:
   allow_implicit_invocation: false
