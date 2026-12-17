@@ -32,7 +32,7 @@ not grant library access; permission and storage-quota failures come from Zotero
 | Command | Parameters / behavior |
 | --- | --- |
 | `capabilities` | No credentials needed; lists scope and omissions |
-| `config` | Selected ID/type, key-present boolean, cache root; never the key |
+| `config` | Selected ID/type, key-present boolean, cache root, detected `local_storage_dir` and `desktop_storage_protocol`; never the key |
 | `key-info` | Key owner/permissions, excluding the key value |
 | `libraries` | `--user-id ID` optional; lists personal and group libraries |
 | `library-info` | Item count and active library version |
@@ -168,7 +168,8 @@ python $Z synthesize --keys PAPER001 PAPER002
 
 | Command | Parameters / behavior |
 | --- | --- |
-| `attach` | Exactly one `--file PATH` or `--url URL`; optional `--parent KEY`, `--title` |
+| `attach` | Exactly one `--file PATH` or `--url URL`; optional `--parent KEY`, `--title`, `--mirror-local`, `--local-storage-dir DIR` |
+| `sync-local-storage ATTACHMENT_KEY` | Required `--file PATH`, optional `--local-storage-dir DIR`; verifies remote attachment MD5 and copies bytes to `<storage>/<KEY>/<filename>` without touching `zotero.sqlite` (alias `mirror-local-storage`) |
 | `download ATTACHMENT_KEY` | Optional `--out PATH`; otherwise uses the library-scoped cache |
 | `export` | Exactly one `--keys KEY...` or `--collection SPEC`; `--format bibtex|biblatex|csljson|ris|bib|refer`, `--style apa`, `--locale en-US`, optional `--out PATH` |
 | `related KEY` | Stored relation object, not a research-discovery query |
@@ -176,12 +177,12 @@ python $Z synthesize --keys PAPER001 PAPER002
 | `find-duplicates` | DOI equality or title similarity; `--threshold 0.93`, pagination |
 | `merge-duplicates KEEP OTHER...` | Keep conflicting keeper values, union other metadata, move children, trash duplicate parents |
 
-An uploaded file is deduplicated by MD5 within its parent. A linked URL only
-creates Zotero metadata. Files are never downloaded from that linked website.
-There is no PDF metadata inference, OA downloader, or page-rendering step.
+An uploaded file is deduplicated by MD5 within its parent. With `--mirror-local` (or `--local-storage-dir DIR`), `attach` also populates `<dataDir>/storage/<ATTACHMENT_KEY>/<filename>` and verifies byte/MD5 match in one command—including when the cloud attachment already exists (`unchanged`), which heals missing local files on WebDAV desktop setups without opening `zotero.sqlite`. Under `--dry-run`, neither remote uploads nor local disk copies occur. A linked URL only creates Zotero metadata; files are never downloaded from that linked website. There is no PDF metadata inference, OA downloader, or page-rendering step.
 
 ```powershell
 python $Z attach --parent PAPER001 --file ./paper.pdf
+python $Z attach --parent PAPER001 --file ./paper.pdf --title '中文译本' --mirror-local
+python $Z sync-local-storage ATTACH01 --file ./paper.pdf
 python $Z attach --parent PAPER001 --url 'https://example.org/paper.pdf'
 python $Z download ATTACH01 --out ./downloaded.pdf
 python $Z export --collection 'Research' --format bibtex --out ./references.bib

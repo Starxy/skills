@@ -12,7 +12,7 @@ from pathlib import Path
 
 from zotero_api import LibraryConfig, WebAPI, ZoteroError
 from zotero_core import Library, data, item_key, norm
-from zotero_files import Files
+from zotero_files import Files, detect_local_storage
 
 
 CAPABILITIES = {
@@ -25,7 +25,8 @@ CAPABILITIES = {
                          "item templates and field/creator schemas"],
     "client_compositions": ["advanced metadata filters", "citation-key lookup in synced metadata/Extra",
                             "bulk edits", "duplicate detection/merge through metadata and item writes",
-                            "per-paper note/annotation digest"],
+                            "per-paper note/annotation digest",
+                            "optional local Zotero storage/<KEY>/ file mirror for WebDAV desktop setups (never touches zotero.sqlite)"],
     "excluded": ["semantic search/embeddings", "local Zotero database/API/UI", "PDF rendering/layout/text extraction",
                  "automatic annotation positioning", "third-party metadata lookup or citation intelligence",
                  "desktop-only RSS feeds", "execution of desktop saved searches", "Better BibTeX desktop RPC"],
@@ -229,6 +230,16 @@ def build_parser():
     source.add_argument("--file")
     source.add_argument("--url")
     p.add_argument("--title")
+    p.add_argument("--mirror-local", action="store_true",
+                   help="Also copy the uploaded file into local Zotero Desktop storage/<KEY>/ (useful for WebDAV setups).")
+    p.add_argument("--local-storage-dir",
+                   help="Explicit local Zotero data or storage directory; implies --mirror-local.")
+    p = command("sync-local-storage",
+                "Copy a local file into Zotero Desktop storage/<ATTACHMENT_KEY>/ after verifying remote attachment MD5.",
+                aliases=["mirror-local-storage"])
+    p.add_argument("key")
+    p.add_argument("--file", required=True)
+    p.add_argument("--local-storage-dir", help="Explicit local Zotero data or storage directory.")
     p = command("download", "Download a stored attachment using its key.")
     p.add_argument("key")
     p.add_argument("--out")
@@ -273,9 +284,12 @@ def dispatch(args, api=None):
     api = api or WebAPI(config)
     lib = Library(api, dry_run=getattr(args, "dry_run", False))
     if op == "config":
+        local_storage = detect_local_storage()
         return {"library_id": config.library_id, "library_type": config.library_type,
                 "api_key_configured": bool(config.api_key), "api_base": config.api_base,
-                "cache_dir": str(config.cache_dir), "writes_execute_by_default": True}
+                "cache_dir": str(config.cache_dir), "writes_execute_by_default": True,
+                "local_storage_dir": local_storage["storage_dir"],
+                "desktop_storage_protocol": local_storage["desktop_storage_protocol"]}
     if op == "key-info":
         if not config.api_key:
             raise ZoteroError("Set ZOTERO_API_KEY to inspect its permissions.", "authentication")
@@ -409,7 +423,10 @@ def dispatch(args, api=None):
     if op == "synthesize":
         return lib.synthesize(args.keys, args.collection, args.tag)
     if op == "attach":
-        return Files(lib).attach(args.parent, args.file, args.url, args.title)
+        return Files(lib).attach(args.parent, args.file, args.url, args.title,
+                                 mirror_local=args.mirror_local, local_storage_dir=args.local_storage_dir)
+    if op == "sync-local-storage":
+        return Files(lib).mirror_local_storage(args.key, args.file, args.local_storage_dir)
     if op == "download":
         return Files(lib).download(args.key, args.out)
     if op == "export":

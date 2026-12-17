@@ -68,7 +68,7 @@ python $Z search "attention" --limit 10 --detail keys_only
 - **文献、集合和标签**：模板创建、Zotero JSON 批量导入、版本化更新、回收站/永久删除、集合路径解析、标签增删/改名、批量修改。
 - **笔记**：`create-note`、`update-note`、`delete-note`。`--text` 转为转义后的段落、标题和列表；已有 HTML 用 `--html`；长文本用 UTF-8 文件或 `--text -`。JSON 参数支持 `@file.json` 或 `-` 从 stdin 读取，避免复杂 shell 转义。
 - **标注**：`annotations` 读取 Zotero 已同步的原生标注；`create-annotation` 接受明确的 `annotationPosition` JSON。必须使用已知的 Zotero 位置数据，不从论文文字猜坐标，也不声称能自动定位高亮。
-- **附件**：`attach --parent KEY --file PATH` 使用官方存储上传流程；`--url` 只创建链接型附件，不抓取 URL；`download ATTACHMENT_KEY` 下载云端存储文件。未同步、仅本地链接或仅在 WebDAV 的文件不可通过此脚本取得。
+- **附件**：`attach --parent KEY --file PATH` 使用官方存储上传流程；`--url` 只创建链接型附件，不抓取 URL；`download ATTACHMENT_KEY` 下载云端存储文件。若桌面端使用 WebDAV 存储附件（可通过 `config` 返回的 `desktop_storage_protocol: "webdav"` 与 `local_storage_dir` 只读识别）或需要桌面端无需等待官方云盘拉取即可打开附件，在 `attach` 上加 `--mirror-local`（可选 `--local-storage-dir DIR`）一步完成云端上传与本地 `<dataDir>/storage/<ATTACHMENT_KEY>/<filename>` 镜像写入及 MD5 校验；对已上传云端的既有附件可用 `sync-local-storage ATTACHMENT_KEY --file PATH` 补齐本地目录。两项本地镜像操作均只写文件目录，不读取或修改 `zotero.sqlite`。未同步、仅本地链接或仅在 WebDAV 的远端文件不可通过 `download` 取得。
 - **引用和关联**：`export` 调用官方格式/CSL 样式导出，`related`、`add-relation`、`remove-relation` 管理库内关联。`synthesize` 返回按论文分组的真实笔记和标注，综合解释由 agent 完成。
 - **去重**：`find-duplicates` 比较官方元数据；`merge-duplicates KEEP OTHER...` 通过普通 API 写入合并字段、标签、集合和子项，并把重复父项移入回收站。它是客户端组合操作，跨多条请求不具备事务性；检查部分失败及保留的字段冲突。
 - **同步**：`changes --since VERSION`（兼容名 `sync`）返回变更版本和删除记录；它不触发桌面同步，也不自动下载所有变更对象。保存下一 checkpoint 前需获取对象、应用删除，并检查各端点版本一致。
@@ -79,4 +79,4 @@ python $Z search "attention" --limit 10 --detail keys_only
 
 仅实现 Zotero 官方 Web API 提供的数据访问和由这些 API 组合出的库管理。全文依赖已同步的索引及其完整度；空结果不能推断未同步的本地文献不存在。保存的搜索只提供定义的管理，不能执行桌面端 saved search。
 
-不实现语义检索、embedding、本地数据库/Local API、PDF 解析/页图/布局、自动标注定位、第三方 DOI/ISBN 元数据补全、开放获取下载、Scite/OpenAlex、桌面 RSS 或阅读器 UI 控制。DOI/URL/ISBN 可作为明确的元数据字段写入，但不能宣称仅凭标识符自动获取了完整元数据。
+不实现语义检索、embedding、本地数据库/Local API（`--mirror-local` 与 `sync-local-storage` 仅复制文件到 `storage/<KEY>/`，不访问 `zotero.sqlite`）、PDF 解析/页图/布局、自动标注定位、第三方 DOI/ISBN 元数据补全、开放获取下载、Scite/OpenAlex、桌面 RSS 或阅读器 UI 控制。DOI/URL/ISBN 可作为明确的元数据字段写入，但不能宣称仅凭标识符自动获取了完整元数据。

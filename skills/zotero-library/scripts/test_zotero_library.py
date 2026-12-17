@@ -753,6 +753,96 @@ class FileTests(LibraryFixture, unittest.TestCase):
             Files(self.lib).download("ATTACH01")
         self.assertEqual(error.exception.code, "file_not_stored")
 
+    def test_attach_mirror_local_copies_and_verifies_unicode_filename(self):
+        local_root = Path(self.temp.name) / "zotero_data"
+        (local_root / "storage").mkdir(parents=True)
+        result = self.run_command(
+            "attach", "--parent", "PAPER001", "--file", str(self.file),
+            "--mirror-local", "--local-storage-dir", str(local_root),
+        )
+        self.assertEqual(result["status"], "executed")
+        key = result["result"]["key"]
+        expected = local_root / "storage" / key / self.file.name
+        self.assertTrue(expected.is_file())
+        self.assertEqual(expected.read_bytes(), self.file.read_bytes())
+        self.assertEqual(result["local_storage"]["path"], str(expected.resolve()))
+        self.assertEqual(result["local_storage"]["md5"], hashlib.md5(self.file.read_bytes()).hexdigest())
+
+    def test_attach_mirror_local_heals_unchanged_cloud_attachment(self):
+        local_storage = Path(self.temp.name) / "storage"
+        local_storage.mkdir(parents=True)
+        self.file.write_bytes(self.server.files["ATTACH01"])
+        result = self.run_command(
+            "attach", "--parent", "PAPER001", "--file", str(self.file),
+            "--local-storage-dir", str(local_storage),
+        )
+        self.assertEqual(result["status"], "unchanged")
+        self.assertFalse(self.server.writes())
+        expected = local_storage / "ATTACH01" / data(self.server.items["ATTACH01"])["filename"]
+        self.assertTrue(expected.is_file())
+        self.assertEqual(expected.read_bytes(), self.server.files["ATTACH01"])
+
+    def test_attach_mirror_local_and_sync_local_storage_respect_dry_run(self):
+        local_storage = Path(self.temp.name) / "dry_storage"
+        result = self.run_command(
+            "attach", "--parent", "PAPER001", "--file", str(self.file),
+            "--mirror-local", "--local-storage-dir", str(local_storage), "--dry-run",
+        )
+        self.assertEqual(result["status"], "dry-run")
+        self.assertFalse(self.server.writes())
+        self.assertFalse(local_storage.exists())
+
+        self.file.write_bytes(self.server.files["ATTACH01"])
+        sync_dry = self.run_command(
+            "sync-local-storage", "ATTACH01", "--file", str(self.file),
+            "--local-storage-dir", str(local_storage), "--dry-run",
+        )
+        self.assertEqual(sync_dry["status"], "dry-run")
+        self.assertFalse(local_storage.exists())
+
+    def test_attach_url_rejects_mirror_local(self):
+        with self.assertRaises(ZoteroError) as error:
+            self.run_command("attach", "--parent", "PAPER001", "--url", "https://example.org/paper.pdf", "--mirror-local")
+        self.assertEqual(error.exception.code, "bad_arguments")
+
+    def test_sync_local_storage_verifies_remote_md5(self):
+        local_storage = Path(self.temp.name) / "sync_storage"
+        with self.assertRaises(ZoteroError) as error:
+            self.run_command("sync-local-storage", "ATTACH01", "--file", str(self.file),
+                             "--local-storage-dir", str(local_storage))
+        self.assertEqual(error.exception.code, "file_version_conflict")
+        self.assertFalse(local_storage.exists())
+
+        self.file.write_bytes(self.server.files["ATTACH01"])
+        res = self.run_command("sync-local-storage", "ATTACH01", "--file", str(self.file),
+                               "--local-storage-dir", str(local_storage))
+        self.assertEqual(res["status"], "executed")
+        expected = local_storage / "ATTACH01" / data(self.server.items["ATTACH01"])["filename"]
+        self.assertTrue(expected.is_file())
+        self.assertEqual(expected.read_bytes(), self.server.files["ATTACH01"])
+
+    def test_detect_local_storage_reads_prefs_js_webdav_config(self):
+        from zotero_files import detect_local_storage
+
+        fake_appdata = Path(self.temp.name) / "roaming"
+        profile_dir = fake_appdata / "Zotero" / "Zotero" / "Profiles" / "abc.default"
+        profile_dir.mkdir(parents=True)
+        zot_data = Path(self.temp.name) / "CustomZotero"
+        (zot_data / "storage").mkdir(parents=True)
+        escaped = json.dumps(str(zot_data))
+        (profile_dir / "prefs.js").write_text(
+            f'user_pref("extensions.zotero.useDataDir", true);\n'
+            f'user_pref("extensions.zotero.dataDir", {escaped});\n'
+            f'user_pref("extensions.zotero.sync.storage.protocol", "webdav");\n',
+            encoding="utf-8",
+        )
+        with patch.dict(os.environ, {"APPDATA": str(fake_appdata)}, clear=False), \
+             patch("zotero_files.Path.home", return_value=Path(self.temp.name) / "empty_home"):
+            info = detect_local_storage()
+        self.assertEqual(info["storage_dir"], str((zot_data / "storage").resolve()))
+        self.assertEqual(info["source"], "prefs.js")
+        self.assertEqual(info["desktop_storage_protocol"], "webdav")
+
 
 class TransportTests(unittest.TestCase):
     def test_cross_origin_file_redirect_drops_credentials(self):
