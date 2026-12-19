@@ -20,6 +20,11 @@ from pathlib import Path
 
 SKIP_ENVS = ("verbatim", "Verbatim", "lstlisting", "minted", "thebibliography")
 MATH_ENVS = ("equation", "equation*", "align", "align*", "gather", "gather*", "multline", "multline*", "eqnarray", "eqnarray*")
+TABLE_ENVS = ("table", "table*", "longtable", "tabular", "tabularx", "dualversetable", "dualversetable*")
+INLINE_BARE_URL_RE = re.compile(
+    r"\\href\{https?://[^}]+\}\{(?:https?://|[A-Za-z0-9.-]+\.[A-Za-z]{2,}/)[^}]*\}|\\url\{https?://[^}]+\}"
+)
+FOOTNOTE_RE = re.compile(r"\\footnote(?:\[[^\]]*\])?\{[^{}]*(?:\{[^{}]*\}[^{}]*)*\}")
 ENGLISH_STOPWORDS = {
     "the", "and", "of", "in", "to", "that", "is", "are", "for", "with",
     "as", "by", "on", "this", "we", "can", "from", "which", "or", "be",
@@ -287,6 +292,7 @@ def check_tex_hygiene(project_dir: Path, strict_english: bool = False) -> dict:
     placeholder_hits: list[dict] = []
     hardcoded_paths: list[dict] = []
     english_prose_hits: list[dict] = []
+    inline_bare_urls: list[dict] = []
 
     uses_unicode_engine = False
     emph_redefined = False
@@ -371,6 +377,30 @@ def check_tex_hygiene(project_dir: Path, strict_english: bool = False) -> dict:
                         english_prose_hits.append({"file": rel, "line": start_line + offset, "snippet": seg[:140]})
                         break
 
+            # Non-blocking hint for bare URLs embedded inline inside CJK narrative sentences
+            prose_url_lines = mask_environments(body_lines, TABLE_ENVS)
+            for offset, ln in enumerate(prose_url_lines):
+                if not ln.strip():
+                    continue
+                if re.match(r"^\s*\\(?:newcommand|renewcommand|def|Declare|hypersetup|SetHeader|Dualverse)\b", ln):
+                    continue
+                ln_no_fn = FOOTNOTE_RE.sub("", ln)
+                m_url = INLINE_BARE_URL_RE.search(ln_no_fn)
+                if not m_url:
+                    continue
+                before = ln_no_fn[: m_url.start()]
+                after = ln_no_fn[m_url.end() :]
+                before_cjk = len(CJK_RE.findall(before))
+                after_cjk = len(CJK_RE.findall(after))
+                # Skip dedicated metadata lines such as "代码：\url{...}\\" with no trailing prose
+                is_meta_line = after_cjk == 0 and bool(re.search(r"[：:]\s*\}?\s*$", before.strip()))
+                if not is_meta_line and (before_cjk + after_cjk >= 4) and (after_cjk > 0 or before_cjk >= 6):
+                    inline_bare_urls.append({
+                        "file": rel,
+                        "line": start_line + offset,
+                        "snippet": m_url.group(0)[:140],
+                    })
+
     # 00README.json consistency check
     readme_issues: list[str] = []
     readme_path = project_dir / "00README.json"
@@ -402,7 +432,7 @@ def check_tex_hygiene(project_dir: Path, strict_english: bool = False) -> dict:
         or readme_issues
         or (strict_english and english_prose_hits)
     )
-    has_warn = bool(emph_warnings or (english_prose_hits and not strict_english))
+    has_warn = bool(emph_warnings or (english_prose_hits and not strict_english) or inline_bare_urls)
     status = "fail" if has_fail else ("warn" if has_warn else "pass")
     return {
         "status": status,
@@ -412,6 +442,7 @@ def check_tex_hygiene(project_dir: Path, strict_english: bool = False) -> dict:
         "placeholders": placeholder_hits[:30],
         "hardcoded_paths": hardcoded_paths[:30],
         "readme_issues": readme_issues,
+        "inline_bare_urls": inline_bare_urls[:30],
         "residual_english_candidates": english_prose_hits[:30],
         "residual_english_count": len(english_prose_hits),
     }

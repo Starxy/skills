@@ -291,6 +291,34 @@ class PreflightAuditTests(unittest.TestCase):
         self.assertEqual(log["missing_char_count"], 1)
         self.assertEqual(log["overfull_count"], 1)
 
+    def test_inline_bare_url_warns_while_compact_href_passes(self):
+        proj = self.make_clean_project()
+        (proj / "main.tex").write_text(
+            "\\documentclass{article}\n\\usepackage{xeCJK}\n\\begin{document}\n"
+            "\\section{方法}\\label{sec:method}\n"
+            "我们在 \\href{https://huggingface.co/datasets/x}{huggingface.co/datasets/x} 处发布数据 \\cite{alpha2025}。\n"
+            "\\end{document}\n",
+            encoding="utf-8",
+        )
+        res, code = self.run_audit(proj)
+        self.assertEqual(code, 0)
+        self.assertTrue(res["passed"])
+        self.assertEqual(res["checks"]["tex_hygiene"]["status"], "warn")
+        self.assertEqual(len(res["checks"]["tex_hygiene"]["inline_bare_urls"]), 1)
+
+        (proj / "main.tex").write_text(
+            "\\documentclass{article}\n\\usepackage{xeCJK}\n\\begin{document}\n"
+            "\\section{方法}\\label{sec:method}\n"
+            "模型代码：\\url{https://github.com/org/repo}\\\\\n"
+            "我们在 \\href{https://huggingface.co/datasets/x}{此链接} 处发布数据 \\cite{alpha2025}。\n"
+            "\\end{document}\n",
+            encoding="utf-8",
+        )
+        res2, code2 = self.run_audit(proj)
+        self.assertEqual(code2, 0)
+        self.assertEqual(res2["checks"]["tex_hygiene"]["status"], "pass")
+        self.assertEqual(res2["checks"]["tex_hygiene"]["inline_bare_urls"], [])
+
 
 if __name__ == "__main__":
     unittest.main()
