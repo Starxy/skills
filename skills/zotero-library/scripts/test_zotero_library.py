@@ -7,6 +7,8 @@ import hashlib
 import io
 import json
 import os
+import shutil
+import subprocess
 import sys
 import tempfile
 import threading
@@ -16,6 +18,7 @@ from pathlib import Path
 from unittest.mock import patch
 from urllib.parse import parse_qs, urlsplit
 
+sys.dont_write_bytecode = True
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import zotero_library as cli
 from zotero_api import LibraryConfig, Response, Transport, WebAPI, ZoteroError
@@ -890,6 +893,26 @@ class TransportTests(unittest.TestCase):
         with self.assertRaises(ZoteroError):
             api.create([{"itemType": "book"}])
         self.assertEqual(len(server.writes()), 1)
+
+
+class PackagingHygieneTests(unittest.TestCase):
+    def test_cli_invocation_does_not_create_pycache(self):
+        scripts_dir = Path(__file__).resolve().parent
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_dir = Path(tmp)
+            for name in ("zotero_library.py", "zotero_api.py", "zotero_core.py", "zotero_files.py"):
+                shutil.copy2(scripts_dir / name, tmp_dir / name)
+            env = {k: v for k, v in os.environ.items() if k != "PYTHONDONTWRITEBYTECODE"}
+            result = subprocess.run(
+                [sys.executable, str(tmp_dir / "zotero_library.py"), "capabilities"],
+                env=env,
+                capture_output=True,
+                text=True,
+                check=False,
+            )
+            self.assertEqual(result.returncode, 0, msg=result.stderr)
+            self.assertTrue(json.loads(result.stdout)["ok"])
+            self.assertFalse((tmp_dir / "__pycache__").exists())
 
 
 if __name__ == "__main__":

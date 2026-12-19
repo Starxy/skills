@@ -10,6 +10,8 @@ import os
 import sys
 from pathlib import Path
 
+sys.dont_write_bytecode = True
+
 from zotero_api import LibraryConfig, WebAPI, ZoteroError
 from zotero_core import Library, data, item_key, norm
 from zotero_files import Files, detect_local_storage
